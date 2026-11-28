@@ -489,7 +489,7 @@ func GetServiceRequest(serviceType ie.ConstSvcType) []byte {
 	m := &message.SvcReq{
 		Ngksi: &ie.NASKeySetId{
 			Tsc: ie.SecCtxTypeNative,
-			Ksi: 0x01,
+			Ksi: 0x00,
 		},
 		SvcType: &ie.SvcType{Value: serviceType},
 		TMSI5GS: &ie.MobileId5GS{
