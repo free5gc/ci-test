@@ -6,6 +6,7 @@
 # ./ci-test-e2e-basic.sh -t <test-name> <-b> <-l [datetime]>
 #
 # e.g. ./ci-test-e2e-basic.sh -t TestRegPduCharging <-b> <-l>
+#      ./ci-test-e2e-basic.sh -t TestRatingGroupCoreRestart <-b> <-l>
 #
 # -b, --build          : use the build compose file
 # -l, --log [datetime] : save docker compose logs to log/<datetime>/e2e-basic/<test-name>/
@@ -13,7 +14,7 @@
 #
 ##########################
 
-TEST_POOL="TestRegPduCharging"
+TEST_POOL="TestRegPduCharging|TestRatingGroupCoreRestart"
 
 COMPOSE_FILE="composes/build/docker-compose-e2e-basic.yaml"
 CI_COMPOSE_FILE="composes/docker-compose-ci-e2e-basic.yaml"
@@ -65,6 +66,21 @@ RUN_DATETIME="${RUN_DATETIME:-$(date +%Y%m%d-%H%M%S)}"
 LOG_DIR="log/$RUN_DATETIME/e2e-basic/$TARGET_TEST"
 
 # save docker compose logs (all + per service) into $LOG_DIR when -l is given
+# print the rating groups that own a session charging copy in MongoDB, e.g. [1,2]
+charging_rating_groups() {
+    docker compose -f "$TARGET_COMPOSE_FILE" exec -T db mongo free5gc --quiet --eval \
+        'print(JSON.stringify(db.policyData.ues.chargingData.distinct("ratingGroup", {ratingGroup: {$ne: null}}).sort()))'
+}
+
+# restart every service but MongoDB, so the core network comes back with the same data
+restart_core_network() {
+    local services
+    services=$(docker compose -f "$TARGET_COMPOSE_FILE" config --services | grep -vx db)
+    docker compose -f "$TARGET_COMPOSE_FILE" stop $services || return 1
+    docker compose -f "$TARGET_COMPOSE_FILE" up -d --wait --wait-timeout "$TARGET_TIMEOUT" || return 1
+    sleep 5
+}
+
 save_logs() {
     [ "$SAVE_LOG" = true ] || return 0
     mkdir -p "$LOG_DIR"
@@ -97,6 +113,35 @@ case "$TARGET_TEST" in
     "TestRegPduCharging")
         docker exec ue /bin/bash -c "cd test && ./test-e2e-reg-pdu-charging.sh"
         exit_code=$?
+    ;;
+    "TestRatingGroupCoreRestart")
+        # PCF restarts its rating group allocator, but the session charging
+        # copies left in MongoDB must keep their rating groups to themselves.
+        docker exec ue /bin/bash -c "cd test && ./test-e2e-rating-group.sh before"
+        exit_code=$?
+
+        if [ $exit_code -eq 0 ]; then
+            stale_groups=$(charging_rating_groups)
+            echo "Rating groups owned before restart: $stale_groups"
+            if [ -z "$stale_groups" ] || [ "$stale_groups" = "[]" ]; then
+                echo "Error: no session charging copy left before restart, the test would prove nothing"
+                exit_code=1
+            fi
+        fi
+
+        if [ $exit_code -eq 0 ]; then
+            echo "Restarting core network (MongoDB kept)..."
+            if ! restart_core_network; then
+                echo "Error: Failed to restart core network"
+                exit_code=1
+            fi
+        fi
+
+        if [ $exit_code -eq 0 ]; then
+            docker exec ue /bin/bash -c "cd test && ./test-e2e-rating-group.sh after"
+            exit_code=$?
+            echo "Rating groups owned after restart: $(charging_rating_groups)"
+        fi
     ;;
 esac
 
