@@ -37,6 +37,7 @@ E2E test will launch a simulate UE via [free-ran-ue](https://github.com/free-ran
 ![basic-topo](./doc/images/basic-topo.png)
 
 - [RegPduCharging](./doc/RegPduCharging.md)
+- [RatingGroupCoreRestart](./doc/RatingGroupCoreRestart.md)
 
 ### ULCL
 

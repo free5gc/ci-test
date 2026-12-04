@@ -26,7 +26,7 @@ usage() {
     echo "  - test:"
     echo "      - it <test_name>: run the integration test with the given test name"
     echo "      - it-all: run all the integration tests"
-    echo "      - basic: run the basic charging e2e test"
+    echo "      - basic: run the basic charging e2e tests"
     echo "      - ulcl: run the ulcl e2e tests"
     echo "  - exec <ue | ue-1 | ue-2>: enter the ue container"
 }
@@ -132,6 +132,7 @@ main() {
                 ;;
                 "basic")
                     ./ci-test-e2e-basic.sh --test TestRegPduCharging --build --log "$RUN_DATETIME"
+                    ./ci-test-e2e-basic.sh --test TestRatingGroupCoreRestart --build --log "$RUN_DATETIME"
                 ;;
                 "ulcl")
                     ./ci-test-e2e-ulcl.sh --test TestULCLTrafficInfluence --build --log "$RUN_DATETIME"
