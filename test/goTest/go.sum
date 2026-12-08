@@ -27,10 +27,10 @@ github.com/fclairamb/go-log v0.4.1 h1:rLtdSG9x2pK41AIAnE8WYpl05xBJfw1ZyYxZaXFcBs
 github.com/fclairamb/go-log v0.4.1/go.mod h1:sw1KvnkZ4wKCYkvy4SL3qVZcJSWFP8Ure4pM3z+KNn4=
 github.com/felixge/httpsnoop v1.0.4 h1:NFTV2Zj1bL4mc9sqWACXbQFVBBg2W3GPvqp8/ESS2Wg=
 github.com/felixge/httpsnoop v1.0.4/go.mod h1:m8KPJKqk1gH5J9DgRY2ASl2lWCfGKXixSwevea8zH2U=
-github.com/free-ran-ue/free-ran-ue/v2 v2.6.0 h1:JxU84msXGaGLWj7RVTSuzGG1Pt87jqul1ASF1btwN6k=
-github.com/free-ran-ue/free-ran-ue/v2 v2.6.0/go.mod h1:ugXVxiUW5mfLgt3PLhusxFElIRiE2UFZ52RGtQQqGf0=
-github.com/free-ran-ue/util v0.2.1 h1:hNZkhM/NBc45t4ZMGtisA7wi10Wy76lLoa0WuazMtX8=
-github.com/free-ran-ue/util v0.2.1/go.mod h1:TbUw26gkZxrd414ZyGinDBNzYOJpctI7gkDOJg9UkBA=
+github.com/free-ran-ue/free-ran-ue/v2 v2.7.1 h1:ePh8tbEGbP4JkxG+prUwCTuOm5yT+dUxFKZknalbXyo=
+github.com/free-ran-ue/free-ran-ue/v2 v2.7.1/go.mod h1:NXBhaSz3MxpwV5Ptn/Mnbg9wJnmMkeMuraruBYda/3A=
+github.com/free-ran-ue/util v0.2.3 h1:qvQUjImwPwRSGaSn11wjRzQ4EUPO5eQTQyf21p0B9gQ=
+github.com/free-ran-ue/util v0.2.3/go.mod h1:U/vc+3Mbn4iYmYK5EAAakhYc3WnQNadJHsJG3+F+kio=
 github.com/free5gc/chf v1.2.6-0.20260819160712-4e06244b5612 h1:B28Kfir2Glbc76iYDd9byhqY0Rsyv32+h1eJAt1jWo4=
 github.com/free5gc/chf v1.2.6-0.20260819160712-4e06244b5612/go.mod h1:2XC+DdZTpXdzL4Tog24FfGmISa11514B34vhd8ptn6o=
 github.com/free5gc/ike v1.2.1 h1:xmC6CAfffuge6wgeeT8XDdzDEeTobiLoKHzi5QMY7Dk=
