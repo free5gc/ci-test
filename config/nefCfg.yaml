@@ -14,6 +14,10 @@ configuration:
       key: cert/nef.key # NEF TLS Private key
   nrfUri: http://nrf.free5gc.org:8000 # A valid URI of NRF
   nrfCertPem: cert/nrf.pem # NRF Certificate
+  # OAuth-enabled Traffic Influence and PFD Management require an owner for each AF path ID.
+  # Map the AF ID to the AF's NF instance ID (the NRF access token subject); unlisted IDs are denied.
+  afResourceOwners:
+    ci-test-af: e04f8db7-a8f0-4df0-bd7f-3bf60fc1b0fa # must match AF_ID / AF_NF_INSTANCE_ID in test/api-nef-ti-data-action.sh
   serviceList: # the SBI services provided by this NEF
     - serviceName: nnef-pfdmanagement # Nnef_PFDManagement Service
     - serviceName: nnef-oam # OAM service
