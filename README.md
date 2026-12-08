@@ -1,5 +1,8 @@
 # ci-test
 
+> [!Note]
+> There are two modes of these tests: non-oauth and oauth.
+
 ## Functional IT
 
 IT means that the target function in free5GC will be test by go test code to ensure each step is worked as expected, like: registration / PDU session establishment.
@@ -19,14 +22,13 @@ IT means that the target function in free5GC will be test by go test code to ens
 - TestPaging
 - TestReSynchronization
 - TestMultiAmfRegistration
+- TestRequestTwoPDUSessions
+- TestServiceProxy
 - TestDC
 - TestDynamicDC
 - TestXnDcHandover
-- TestRequestTwoPDUSessions
 - TestNon3GPP
 - TestTngf
-
-- OAuth version
 
 ## E2E
 
