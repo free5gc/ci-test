@@ -7,8 +7,8 @@ require (
 	github.com/antihax/optional v1.0.0
 	github.com/calee0219/fatal v0.0.1
 	github.com/davecgh/go-spew v1.1.1
-	github.com/free-ran-ue/free-ran-ue/v2 v2.7.1
-	github.com/free-ran-ue/util v0.2.3
+	github.com/free-ran-ue/free-ran-ue/v2 v2.7.2
+	github.com/free-ran-ue/util v0.3.0
 	github.com/free5gc/ike v1.2.1
 	github.com/free5gc/nas v1.3.1
 	github.com/free5gc/ngap v1.2.0
@@ -49,7 +49,7 @@ require (
 	github.com/go-playground/validator/v10 v10.30.1 // indirect
 	github.com/goccy/go-json v0.10.5 // indirect
 	github.com/goccy/go-yaml v1.19.2 // indirect
-	github.com/golang-jwt/jwt/v5 v5.3.1 // indirect
+	github.com/golang-jwt/jwt/v5 v5.4.0 // indirect
 	github.com/golang/snappy v0.0.4 // indirect
 	github.com/h2non/gock v1.2.0 // indirect
 	github.com/h2non/parth v0.0.0-20190131123155-b4df798d6542 // indirect
