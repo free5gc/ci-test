@@ -7,6 +7,7 @@
 #
 # e.g. ./ci-test-e2e-basic.sh -t TestRegPduCharging <-b> <-l>
 #      ./ci-test-e2e-basic.sh -t TestRatingGroupCoreRestart <-b> <-l>
+#      ./ci-test-e2e-basic.sh -t TestRatingGroupWithoutChargingData <-b> <-l>
 #
 # -b, --build          : use the build compose file
 # -l, --log [datetime] : save docker compose logs to log/<datetime>/e2e-basic/<test-name>/
@@ -14,7 +15,7 @@
 #
 ##########################
 
-TEST_POOL="TestRegPduCharging|TestRatingGroupCoreRestart"
+TEST_POOL="TestRegPduCharging|TestRatingGroupCoreRestart|TestRatingGroupWithoutChargingData"
 
 COMPOSE_FILE="composes/build/docker-compose-e2e-basic.yaml"
 CI_COMPOSE_FILE="composes/docker-compose-ci-e2e-basic.yaml"
@@ -142,6 +143,10 @@ case "$TARGET_TEST" in
             exit_code=$?
             echo "Rating groups owned after restart: $(charging_rating_groups)"
         fi
+    ;;
+    "TestRatingGroupWithoutChargingData")
+        docker exec ue /bin/bash -c "cd test && ./test-e2e-rating-group-without-charging-data.sh"
+        exit_code=$?
     ;;
 esac
 
