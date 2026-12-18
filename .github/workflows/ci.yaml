@@ -124,6 +124,7 @@ jobs:
         run: |
           ./ci-test-e2e-basic.sh --build --test TestRegPduCharging
           ./ci-test-e2e-basic.sh --build --test TestRatingGroupCoreRestart
+          ./ci-test-e2e-basic.sh --build --test TestRatingGroupWithoutChargingData
 
       - name: Check E2E ULCL compose
         run: |
@@ -228,6 +229,7 @@ jobs:
         run: |
           ./ci-test-e2e-basic.sh --test TestRegPduCharging
           ./ci-test-e2e-basic.sh --test TestRatingGroupCoreRestart
+          ./ci-test-e2e-basic.sh --test TestRatingGroupWithoutChargingData
 
       - name: Check E2E ULCL compose
         run: |

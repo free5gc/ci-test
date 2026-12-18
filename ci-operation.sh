@@ -133,6 +133,7 @@ main() {
                 "basic")
                     ./ci-test-e2e-basic.sh --test TestRegPduCharging --build --log "$RUN_DATETIME"
                     ./ci-test-e2e-basic.sh --test TestRatingGroupCoreRestart --build --log "$RUN_DATETIME"
+                    ./ci-test-e2e-basic.sh --test TestRatingGroupWithoutChargingData --build --log "$RUN_DATETIME"
                 ;;
                 "ulcl")
                     ./ci-test-e2e-ulcl.sh --test TestULCLTrafficInfluence --build --log "$RUN_DATETIME"
