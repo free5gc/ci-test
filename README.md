@@ -40,6 +40,7 @@ E2E test will launch a simulate UE via [free-ran-ue](https://github.com/free-ran
 
 - [RegPduCharging](./doc/RegPduCharging.md)
 - [RatingGroupCoreRestart](./doc/RatingGroupCoreRestart.md)
+- [RatingGroupWithoutChargingData](./doc/RatingGroupWithoutChargingData.md)
 
 ### ULCL
 
