@@ -198,6 +198,13 @@ func TestDynamicDC(t *testing.T) {
 	// the UPF.
 	mranUlTeid, sranUlTeid := ulTeidsFromPDUSessionResourceSetupRequest(t, ngapPdu)
 
+	// The QoS flows of the session, told apart by the 5QIs of the subscription data
+	// (json/webconsole-subscription-data-it.json): the default flow stays on the master
+	// RAN, the flow of the flow rule for ONE_IP moves to the secondary RAN and back.
+	defaultQfi := qfiFromPDUSessionResourceSetupRequest(t, ngapPdu, 9)
+	oneIpQfi := qfiFromPDUSessionResourceSetupRequest(t, ngapPdu, 8)
+	require.NotEqual(t, defaultQfi, oneIpQfi)
+
 	// send ngap PDU Session Resource Setup Response (no DC yet — plain, master-only response)
 	sendMsg, err = GetPDUSessionResourceSetupResponse(10, ue.AmfUeNgapId, ue.RanUeNgapId, IT_IP)
 	assert.Nil(t, err)
@@ -226,7 +233,7 @@ func TestDynamicDC(t *testing.T) {
 	// PDU Session Resource Modify Indication: dynamically enable DC by adding the
 	// secondary RAN's QoS flow mapping to the already-established PDU session.
 	// ============================================
-	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, true, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, true, mranDlTeid, sranDlTeid, defaultQfi, oneIpQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)
@@ -268,7 +275,7 @@ func TestDynamicDC(t *testing.T) {
 	// PDU Session Resource Modify Indication: dynamically disable DC by removing the
 	// secondary RAN's QoS flow mapping again.
 	// ============================================
-	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, false, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, false, mranDlTeid, sranDlTeid, defaultQfi, oneIpQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)

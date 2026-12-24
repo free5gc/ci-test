@@ -317,6 +317,36 @@ func ulTeidsFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage
 	return mranUlTeid, sranUlTeid
 }
 
+// qfiFromPDUSessionResourceSetupRequest returns the QFI of the QoS flow with the 5QI
+// fiveQI in the request's first PDU session.
+func qfiFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage.Message, fiveQI int64) int64 {
+	t.Helper()
+	req, ok := ngapPdu.(*ngapMessage.PDUSessionResourceSetupRequest)
+	require.True(t, ok, "not a PDU Session Resource Setup Request")
+	require.NotNil(t, req.PDUSessionResourceSetupListSUReq)
+	require.NotEmpty(t, req.PDUSessionResourceSetupListSUReq.List)
+	item := req.PDUSessionResourceSetupListSUReq.List[0]
+	require.NotNil(t, item.PDUSessionResourceSetupRequestTransfer)
+
+	var transfer ngapIE.PDUSessionResourceSetupRequestTransfer
+	err := ngapIE.UnmarshalBinary([]byte(*item.PDUSessionResourceSetupRequestTransfer), &transfer)
+	require.Nil(t, err)
+
+	for _, protocolIE := range transfer.ProtocolIEs.List {
+		if protocolIE.QosFlowSetupRequestList == nil {
+			continue
+		}
+		for _, flow := range protocolIE.QosFlowSetupRequestList.List {
+			descriptor, isNonDynamic := flow.QosFlowLevelQosParameters.QosCharacteristics.Choice.(*ngapIE.NonDynamic5QIDescriptor)
+			if isNonDynamic && descriptor.FiveQI.Value == fiveQI {
+				return flow.QosFlowIdentifier.Value
+			}
+		}
+	}
+	require.FailNow(t, "no QoS flow with the 5QI in the PDU Session Resource Setup Request", "5QI %d", fiveQI)
+	return 0
+}
+
 // ulTeidsFromPDUSessionResourceModifyConfirm returns, as hex strings for icmpTestDC,
 // the TEIDs of the UL NG-U UP TNL Information and, when the confirm carries one (a
 // split of the session), of the UL of the Additional NG-U UP TNL Information of the
