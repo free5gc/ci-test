@@ -226,11 +226,12 @@ func TestXnDCHandover(t *testing.T) {
 	// RAN, the Additional UL NG-U UP TNL Information for the secondary RAN. Their TEIDs
 	// are allocated by the SMF or, when the UPF advertises FTUP, chosen by the UPF.
 	mranUlTeid, sranUlTeid := ulTeidsFromPDUSessionResourceSetupRequest(t, ngapPdu)
+	masterQfi, splitQfi := dcQfisFromPDUSessionResourceSetupRequest(t, ngapPdu)
 
 	// send ngap PDU Session Resource Setup Response with DC (splits QoS flow to master + secondary RAN)
 	mranDlTeid := "\x00\x00\x00\x01"
 	sranDlTeid := "\x00\x00\x00\x02"
-	sendMsg, err = GetPDUSessionResourceSetupResponseWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceSetupResponseWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, mranDlTeid, sranDlTeid, masterQfi, splitQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)
@@ -253,7 +254,7 @@ func TestXnDCHandover(t *testing.T) {
 	// ============================================
 	newMranDlTeid := "\x00\x00\x00\x03"
 	newSranDlTeid := "\x00\x00\x00\x04"
-	sendMsg, err = GetPathSwitchRequestWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, newMranDlTeid, newSranDlTeid)
+	sendMsg, err = GetPathSwitchRequestWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, newMranDlTeid, newSranDlTeid, masterQfi, splitQfi)
 	require.Nil(t, err)
 	_, err = sranConn.Write(sendMsg)
 	require.Nil(t, err)

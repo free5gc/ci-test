@@ -450,11 +450,11 @@ func buildQosFlowPerTNLInformation(ipv4, teid string, qfis ...int64) *ie.QosFlow
 	}
 }
 
-func GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid string) []byte {
+func GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid string, masterQfi, splitQfi int64) []byte {
 	data := &ie.PDUSessionResourceSetupResponseTransfer{
-		DLQosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, mranDlTeid, 1),
+		DLQosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, mranDlTeid, masterQfi),
 		AdditionalDLQosFlowPerTNLInformation: &ie.QosFlowPerTNLInformationList{List: []ie.QosFlowPerTNLInformationItem{{
-			QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP_2, sranDlTeid, 1),
+			QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP_2, sranDlTeid, splitQfi),
 		}}},
 	}
 	encodeData, err := ie.MarshalBinary(data)
@@ -465,9 +465,9 @@ func GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid str
 }
 
 func GetPDUSessionResourceSetupResponseWithDC(
-	pduSessionId, amfUeNgapId, ranUeNgapId int64, mranDlTeid, sranDlTeid string,
+	pduSessionId, amfUeNgapId, ranUeNgapId int64, mranDlTeid, sranDlTeid string, masterQfi, splitQfi int64,
 ) ([]byte, error) {
-	transfer := aper.OctetString(GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid))
+	transfer := aper.OctetString(GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid, masterQfi, splitQfi))
 	m := &ngapMessage.PDUSessionResourceSetupResponse{
 		AMFUENGAPID: &ie.AMFUENGAPID{Value: amfUeNgapId},
 		RANUENGAPID: &ie.RANUENGAPID{Value: ranUeNgapId},
@@ -519,18 +519,21 @@ func GetPDUSessionResourceModifyIndication(
 	return m.MarshalBinary()
 }
 
-func GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid string) []byte {
+// GetPathSwitchRequestTransferWithDC accepts both QoS flows of the session, of which
+// splitQfi is delivered through the additional DL tunnel, to the new secondary RAN.
+func GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid string, masterQfi, splitQfi int64) []byte {
 	data := &ie.PathSwitchRequestTransfer{
 		DLNGUUPTNLInformation: gtpTunnel(IT_IP_2, newMranDlTeid),
-		QosFlowAcceptedList: &ie.QosFlowAcceptedList{List: []ie.QosFlowAcceptedItem{{
-			QosFlowIdentifier: &ie.QosFlowIdentifier{Value: 1},
-		}}},
+		QosFlowAcceptedList: &ie.QosFlowAcceptedList{List: []ie.QosFlowAcceptedItem{
+			{QosFlowIdentifier: &ie.QosFlowIdentifier{Value: masterQfi}},
+			{QosFlowIdentifier: &ie.QosFlowIdentifier{Value: splitQfi}},
+		}},
 		IEExtensions: &ie.ProtocolExtensionContainerPathSwitchRequestTransferExtIEs{
 			List: []ie.PathSwitchRequestTransferExtIEs{{
 				Id:          &ie.ProtocolExtensionID{Value: ie.ProtocolIEIDAdditionalDLQosFlowPerTNLInformation},
 				Criticality: &ie.Criticality{Value: ie.CriticalityPresentIgnore},
 				AdditionalDLQosFlowPerTNLInformation: &ie.QosFlowPerTNLInformationList{List: []ie.QosFlowPerTNLInformationItem{{
-					QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, newSranDlTeid, 1),
+					QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, newSranDlTeid, splitQfi),
 				}}},
 			}},
 		},
@@ -547,7 +550,7 @@ func GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid string) []b
 // that IE for this DC variant rather than building-then-truncating it like the
 // plain GetPathSwitchRequest does).
 func GetPathSwitchRequestWithDC(
-	pduSessionId, amfUeNgapId, ranUeNgapId int64, newMranDlTeid, newSranDlTeid string,
+	pduSessionId, amfUeNgapId, ranUeNgapId int64, newMranDlTeid, newSranDlTeid string, masterQfi, splitQfi int64,
 ) ([]byte, error) {
 	m := &ngapMessage.PathSwitchRequest{
 		RANUENGAPID:             &ie.RANUENGAPID{Value: ranUeNgapId},
@@ -562,7 +565,7 @@ func GetPathSwitchRequestWithDC(
 		PDUSessionResourceToBeSwitchedDLList: &ie.PDUSessionResourceToBeSwitchedDLList{
 			List: []ie.PDUSessionResourceToBeSwitchedDLItem{{
 				PDUSessionID:              &ie.PDUSessionID{Value: pduSessionId},
-				PathSwitchRequestTransfer: pOctetString(GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid)),
+				PathSwitchRequestTransfer: pOctetString(GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid, masterQfi, splitQfi)),
 			}},
 		},
 	}

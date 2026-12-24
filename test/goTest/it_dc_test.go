@@ -264,11 +264,12 @@ func TestDC(t *testing.T) {
 	// RAN, the Additional UL NG-U UP TNL Information for the secondary RAN. Their TEIDs
 	// are allocated by the SMF or, when the UPF advertises FTUP, chosen by the UPF.
 	mranUlTeid, sranUlTeid := ulTeidsFromPDUSessionResourceSetupRequest(t, ngapPdu)
+	masterQfi, splitQfi := dcQfisFromPDUSessionResourceSetupRequest(t, ngapPdu)
 
 	// send ngap PDU Session Resource Setup Response with DC (splits QoS flow to master + secondary RAN)
 	mranDlTeid := "\x00\x00\x00\x01"
 	sranDlTeid := "\x00\x00\x00\x02"
-	sendMsg, err = GetPDUSessionResourceSetupResponseWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceSetupResponseWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, mranDlTeid, sranDlTeid, masterQfi, splitQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)
@@ -315,6 +316,18 @@ func ulTeidsFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage
 	require.NotEmpty(t, mranUlTeid, "no UL NG-U UP TNL Information")
 	require.NotEmpty(t, sranUlTeid, "no Additional UL NG-U UP TNL Information")
 	return mranUlTeid, sranUlTeid
+}
+
+// dcQfisFromPDUSessionResourceSetupRequest returns the QFIs of the QoS flows that the DC
+// tests deliver through the master and the secondary RAN: the default flow, and the flow
+// of the flow rule for ONE_IP. They are told apart by the 5QIs of the subscription data
+// (json/webconsole-subscription-data-it.json).
+func dcQfisFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage.Message) (int64, int64) {
+	t.Helper()
+	masterQfi := qfiFromPDUSessionResourceSetupRequest(t, ngapPdu, 9)
+	splitQfi := qfiFromPDUSessionResourceSetupRequest(t, ngapPdu, 8)
+	require.NotEqual(t, masterQfi, splitQfi)
+	return masterQfi, splitQfi
 }
 
 // qfiFromPDUSessionResourceSetupRequest returns the QFI of the QoS flow with the 5QI
