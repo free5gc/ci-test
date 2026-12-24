@@ -198,6 +198,9 @@ func TestDynamicDC(t *testing.T) {
 	// the UPF.
 	mranUlTeid, sranUlTeid := ulTeidsFromPDUSessionResourceSetupRequest(t, ngapPdu)
 
+	// masterQfi stays on the master RAN, splitQfi moves to the secondary RAN and back.
+	masterQfi, splitQfi := dcQfisFromPDUSessionResourceSetupRequest(t, ngapPdu)
+
 	// send ngap PDU Session Resource Setup Response (no DC yet — plain, master-only response)
 	sendMsg, err = GetPDUSessionResourceSetupResponse(10, ue.AmfUeNgapId, ue.RanUeNgapId, IT_IP)
 	assert.Nil(t, err)
@@ -226,7 +229,7 @@ func TestDynamicDC(t *testing.T) {
 	// PDU Session Resource Modify Indication: dynamically enable DC by adding the
 	// secondary RAN's QoS flow mapping to the already-established PDU session.
 	// ============================================
-	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, true, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, true, mranDlTeid, sranDlTeid, masterQfi, splitQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)
@@ -268,7 +271,7 @@ func TestDynamicDC(t *testing.T) {
 	// PDU Session Resource Modify Indication: dynamically disable DC by removing the
 	// secondary RAN's QoS flow mapping again.
 	// ============================================
-	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, false, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceModifyIndication(10, ue.AmfUeNgapId, ue.RanUeNgapId, false, mranDlTeid, sranDlTeid, masterQfi, splitQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)

@@ -435,20 +435,26 @@ func GetPathSwitchRequest(amfUeNgapID, ranUeNgapID int64) ([]byte, error) {
 // and a secondary RAN simultaneously.
 // ---------------------------------------------------------------------------
 
-func buildQosFlowPerTNLInformation(ipv4, teid string) *ie.QosFlowPerTNLInformation {
+// buildQosFlowPerTNLInformation associates the QoS flows qfis with the DL tunnel
+// endpoint ipv4/teid.
+func buildQosFlowPerTNLInformation(ipv4, teid string, qfis ...int64) *ie.QosFlowPerTNLInformation {
+	flows := &ie.AssociatedQosFlowList{}
+	for _, qfi := range qfis {
+		flows.List = append(flows.List, ie.AssociatedQosFlowItem{
+			QosFlowIdentifier: &ie.QosFlowIdentifier{Value: qfi},
+		})
+	}
 	return &ie.QosFlowPerTNLInformation{
 		UPTransportLayerInformation: gtpTunnel(ipv4, teid),
-		AssociatedQosFlowList: &ie.AssociatedQosFlowList{List: []ie.AssociatedQosFlowItem{{
-			QosFlowIdentifier: &ie.QosFlowIdentifier{Value: 1},
-		}}},
+		AssociatedQosFlowList:       flows,
 	}
 }
 
-func GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid string) []byte {
+func GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid string, masterQfi, splitQfi int64) []byte {
 	data := &ie.PDUSessionResourceSetupResponseTransfer{
-		DLQosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, mranDlTeid),
+		DLQosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, mranDlTeid, masterQfi),
 		AdditionalDLQosFlowPerTNLInformation: &ie.QosFlowPerTNLInformationList{List: []ie.QosFlowPerTNLInformationItem{{
-			QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP_2, sranDlTeid),
+			QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP_2, sranDlTeid, splitQfi),
 		}}},
 	}
 	encodeData, err := ie.MarshalBinary(data)
@@ -459,9 +465,9 @@ func GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid str
 }
 
 func GetPDUSessionResourceSetupResponseWithDC(
-	pduSessionId, amfUeNgapId, ranUeNgapId int64, mranDlTeid, sranDlTeid string,
+	pduSessionId, amfUeNgapId, ranUeNgapId int64, mranDlTeid, sranDlTeid string, masterQfi, splitQfi int64,
 ) ([]byte, error) {
-	transfer := aper.OctetString(GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid))
+	transfer := aper.OctetString(GetPDUSessionResourceSetupResponseTransferWithDC(mranDlTeid, sranDlTeid, masterQfi, splitQfi))
 	m := &ngapMessage.PDUSessionResourceSetupResponse{
 		AMFUENGAPID: &ie.AMFUENGAPID{Value: amfUeNgapId},
 		RANUENGAPID: &ie.RANUENGAPID{Value: ranUeNgapId},
@@ -473,13 +479,20 @@ func GetPDUSessionResourceSetupResponseWithDC(
 	return m.MarshalBinary()
 }
 
-func GetPDUSessionResourceModifyIndicationTransferWithDC(enableDC bool, mranDlTeid, sranDlTeid string) []byte {
-	data := &ie.PDUSessionResourceModifyIndicationTransfer{
-		DLQosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, mranDlTeid),
-	}
-	if enableDC {
+// GetPDUSessionResourceModifyIndicationTransferWithDC moves the QoS flow splitQfi to
+// the secondary RAN (enableDC) or back to the master RAN, which always keeps the QoS
+// flow masterQfi. Each QoS flow is associated with the one DL tunnel that delivers it
+// (TS 37.340 10.14.3, TS 38.413 9.3.4.6).
+func GetPDUSessionResourceModifyIndicationTransferWithDC(
+	enableDC bool, mranDlTeid, sranDlTeid string, masterQfi, splitQfi int64,
+) []byte {
+	data := &ie.PDUSessionResourceModifyIndicationTransfer{}
+	if !enableDC {
+		data.DLQosFlowPerTNLInformation = buildQosFlowPerTNLInformation(IT_IP, mranDlTeid, masterQfi, splitQfi)
+	} else {
+		data.DLQosFlowPerTNLInformation = buildQosFlowPerTNLInformation(IT_IP, mranDlTeid, masterQfi)
 		data.AdditionalDLQosFlowPerTNLInformation = &ie.QosFlowPerTNLInformationList{List: []ie.QosFlowPerTNLInformationItem{{
-			QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP_2, sranDlTeid),
+			QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP_2, sranDlTeid, splitQfi),
 		}}}
 	}
 	encodeData, err := ie.MarshalBinary(data)
@@ -491,8 +504,10 @@ func GetPDUSessionResourceModifyIndicationTransferWithDC(enableDC bool, mranDlTe
 
 func GetPDUSessionResourceModifyIndication(
 	pduSessionId, amfUeNgapId, ranUeNgapId int64, enableDC bool, mranDlTeid, sranDlTeid string,
+	masterQfi, splitQfi int64,
 ) ([]byte, error) {
-	transfer := aper.OctetString(GetPDUSessionResourceModifyIndicationTransferWithDC(enableDC, mranDlTeid, sranDlTeid))
+	transfer := aper.OctetString(GetPDUSessionResourceModifyIndicationTransferWithDC(
+		enableDC, mranDlTeid, sranDlTeid, masterQfi, splitQfi))
 	m := &ngapMessage.PDUSessionResourceModifyIndication{
 		AMFUENGAPID: &ie.AMFUENGAPID{Value: amfUeNgapId},
 		RANUENGAPID: &ie.RANUENGAPID{Value: ranUeNgapId},
@@ -504,18 +519,21 @@ func GetPDUSessionResourceModifyIndication(
 	return m.MarshalBinary()
 }
 
-func GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid string) []byte {
+// GetPathSwitchRequestTransferWithDC accepts both QoS flows of the session, of which
+// splitQfi is delivered through the additional DL tunnel, to the new secondary RAN.
+func GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid string, masterQfi, splitQfi int64) []byte {
 	data := &ie.PathSwitchRequestTransfer{
 		DLNGUUPTNLInformation: gtpTunnel(IT_IP_2, newMranDlTeid),
-		QosFlowAcceptedList: &ie.QosFlowAcceptedList{List: []ie.QosFlowAcceptedItem{{
-			QosFlowIdentifier: &ie.QosFlowIdentifier{Value: 1},
-		}}},
+		QosFlowAcceptedList: &ie.QosFlowAcceptedList{List: []ie.QosFlowAcceptedItem{
+			{QosFlowIdentifier: &ie.QosFlowIdentifier{Value: masterQfi}},
+			{QosFlowIdentifier: &ie.QosFlowIdentifier{Value: splitQfi}},
+		}},
 		IEExtensions: &ie.ProtocolExtensionContainerPathSwitchRequestTransferExtIEs{
 			List: []ie.PathSwitchRequestTransferExtIEs{{
 				Id:          &ie.ProtocolExtensionID{Value: ie.ProtocolIEIDAdditionalDLQosFlowPerTNLInformation},
 				Criticality: &ie.Criticality{Value: ie.CriticalityPresentIgnore},
 				AdditionalDLQosFlowPerTNLInformation: &ie.QosFlowPerTNLInformationList{List: []ie.QosFlowPerTNLInformationItem{{
-					QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, newSranDlTeid),
+					QosFlowPerTNLInformation: buildQosFlowPerTNLInformation(IT_IP, newSranDlTeid, splitQfi),
 				}}},
 			}},
 		},
@@ -532,7 +550,7 @@ func GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid string) []b
 // that IE for this DC variant rather than building-then-truncating it like the
 // plain GetPathSwitchRequest does).
 func GetPathSwitchRequestWithDC(
-	pduSessionId, amfUeNgapId, ranUeNgapId int64, newMranDlTeid, newSranDlTeid string,
+	pduSessionId, amfUeNgapId, ranUeNgapId int64, newMranDlTeid, newSranDlTeid string, masterQfi, splitQfi int64,
 ) ([]byte, error) {
 	m := &ngapMessage.PathSwitchRequest{
 		RANUENGAPID:             &ie.RANUENGAPID{Value: ranUeNgapId},
@@ -547,7 +565,7 @@ func GetPathSwitchRequestWithDC(
 		PDUSessionResourceToBeSwitchedDLList: &ie.PDUSessionResourceToBeSwitchedDLList{
 			List: []ie.PDUSessionResourceToBeSwitchedDLItem{{
 				PDUSessionID:              &ie.PDUSessionID{Value: pduSessionId},
-				PathSwitchRequestTransfer: pOctetString(GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid)),
+				PathSwitchRequestTransfer: pOctetString(GetPathSwitchRequestTransferWithDC(newMranDlTeid, newSranDlTeid, masterQfi, splitQfi)),
 			}},
 		},
 	}

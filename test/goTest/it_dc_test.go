@@ -264,11 +264,12 @@ func TestDC(t *testing.T) {
 	// RAN, the Additional UL NG-U UP TNL Information for the secondary RAN. Their TEIDs
 	// are allocated by the SMF or, when the UPF advertises FTUP, chosen by the UPF.
 	mranUlTeid, sranUlTeid := ulTeidsFromPDUSessionResourceSetupRequest(t, ngapPdu)
+	masterQfi, splitQfi := dcQfisFromPDUSessionResourceSetupRequest(t, ngapPdu)
 
 	// send ngap PDU Session Resource Setup Response with DC (splits QoS flow to master + secondary RAN)
 	mranDlTeid := "\x00\x00\x00\x01"
 	sranDlTeid := "\x00\x00\x00\x02"
-	sendMsg, err = GetPDUSessionResourceSetupResponseWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, mranDlTeid, sranDlTeid)
+	sendMsg, err = GetPDUSessionResourceSetupResponseWithDC(10, ue.AmfUeNgapId, ue.RanUeNgapId, mranDlTeid, sranDlTeid, masterQfi, splitQfi)
 	assert.Nil(t, err)
 	_, err = mranConn.Write(sendMsg)
 	assert.Nil(t, err)
@@ -315,6 +316,48 @@ func ulTeidsFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage
 	require.NotEmpty(t, mranUlTeid, "no UL NG-U UP TNL Information")
 	require.NotEmpty(t, sranUlTeid, "no Additional UL NG-U UP TNL Information")
 	return mranUlTeid, sranUlTeid
+}
+
+// dcQfisFromPDUSessionResourceSetupRequest returns the QFIs of the QoS flows that the DC
+// tests deliver through the master and the secondary RAN: the default flow, and the flow
+// of the flow rule for ONE_IP. They are told apart by the 5QIs of the subscription data
+// (json/webconsole-subscription-data-it.json).
+func dcQfisFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage.Message) (int64, int64) {
+	t.Helper()
+	masterQfi := qfiFromPDUSessionResourceSetupRequest(t, ngapPdu, 9)
+	splitQfi := qfiFromPDUSessionResourceSetupRequest(t, ngapPdu, 8)
+	require.NotEqual(t, masterQfi, splitQfi)
+	return masterQfi, splitQfi
+}
+
+// qfiFromPDUSessionResourceSetupRequest returns the QFI of the QoS flow with the 5QI
+// fiveQI in the request's first PDU session.
+func qfiFromPDUSessionResourceSetupRequest(t *testing.T, ngapPdu ngapMessage.Message, fiveQI int64) int64 {
+	t.Helper()
+	req, ok := ngapPdu.(*ngapMessage.PDUSessionResourceSetupRequest)
+	require.True(t, ok, "not a PDU Session Resource Setup Request")
+	require.NotNil(t, req.PDUSessionResourceSetupListSUReq)
+	require.NotEmpty(t, req.PDUSessionResourceSetupListSUReq.List)
+	item := req.PDUSessionResourceSetupListSUReq.List[0]
+	require.NotNil(t, item.PDUSessionResourceSetupRequestTransfer)
+
+	var transfer ngapIE.PDUSessionResourceSetupRequestTransfer
+	err := ngapIE.UnmarshalBinary([]byte(*item.PDUSessionResourceSetupRequestTransfer), &transfer)
+	require.Nil(t, err)
+
+	for _, protocolIE := range transfer.ProtocolIEs.List {
+		if protocolIE.QosFlowSetupRequestList == nil {
+			continue
+		}
+		for _, flow := range protocolIE.QosFlowSetupRequestList.List {
+			descriptor, isNonDynamic := flow.QosFlowLevelQosParameters.QosCharacteristics.Choice.(*ngapIE.NonDynamic5QIDescriptor)
+			if isNonDynamic && descriptor.FiveQI.Value == fiveQI {
+				return flow.QosFlowIdentifier.Value
+			}
+		}
+	}
+	require.FailNow(t, "no QoS flow with the 5QI in the PDU Session Resource Setup Request", "5QI %d", fiveQI)
+	return 0
 }
 
 // ulTeidsFromPDUSessionResourceModifyConfirm returns, as hex strings for icmpTestDC,

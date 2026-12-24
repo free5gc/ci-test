@@ -10,12 +10,12 @@ require (
 	github.com/free-ran-ue/free-ran-ue/v2 v2.7.2
 	github.com/free-ran-ue/util v0.3.0
 	github.com/free5gc/ike v1.2.1
-	github.com/free5gc/nas v1.3.1
-	github.com/free5gc/ngap v1.2.0
-	github.com/free5gc/openapi v1.3.0
+	github.com/free5gc/nas v1.3.2
+	github.com/free5gc/ngap v1.2.1
+	github.com/free5gc/openapi v1.3.1
 	github.com/free5gc/sctp v1.2.0
-	github.com/free5gc/util v1.4.0
-	github.com/free5gc/webconsole v1.4.6
+	github.com/free5gc/util v1.4.1
+	github.com/free5gc/webconsole v1.4.7
 	github.com/go-ping/ping v1.2.0
 	github.com/google/uuid v1.6.0
 	github.com/mohae/deepcopy v0.0.0-20170929034955-c48cc78d4826
